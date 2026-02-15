@@ -1,0 +1,50 @@
+[
+  {
+    "id": 1770746932660,
+    "name": "SIYATHA TV",
+    "category": "Local (Sri Lankan)",
+    "image": "https://siyathatv.lk/wp-content/themes/siyathatv-vol-008/images/siyathatv-logo.jpg",
+    "streamUrl": "https://rtmp01.voaplus.com/hls/6x6ik312qk4grfxocfcv_src/index.m3u8",
+    "status": "LIVE TV"
+  },
+  {
+    "id": 1770748826971,
+    "name": "HIRU TV",
+    "category": "Local (Sri Lankan)",
+    "image": "https://p7.hiclipart.com/preview/234/761/209/hiru-tv-television-channel-live-television-tv-derana-others.jpg",
+    "streamUrl": "https://tv.hiruhost.com:1936/8012/8012/playlist.m3u8",
+    "status": "LIVE NOW"
+  },
+  {
+    "id": 1770801702650,
+    "name": "Swarnawahini TV",
+    "category": "Local (Sri Lankan)",
+    "image": "https://is1-ssl.mzstatic.com/image/thumb/Purple62/v4/39/50/4d/39504d74-f7f8-ea8f-15d2-aedd0d4ac882/mzl.ifzwhlkv.png/1200x630wa.png",
+    "streamUrl": "https://jk3lz8xklw79-hls-live.5centscdn.com/live/6226f7cbe59e99a90b5cef6f94f966fd.sdp/playlist.m3u8",
+    "status": "LIVE NOW"
+  },
+  {
+    "id": 1770801810031,
+    "name": "TV DERANA",
+    "category": "Local (Sri Lankan)",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/9/94/Logo_TV_Derana.jpg",
+    "streamUrl": "https://edge3-moblive.yuppcdn.net/transhd2/smil:detv04.smil/index.m3u8",
+    "status": "LIVE NOW"
+  },
+  {
+    "id": 1770803010909,
+    "name": "SIRASA TV",
+    "category": "Local (Sri Lankan)",
+    "image": "https://enriqueinstrumentosmusicales.es/e/enr2-160-7480857-3-18-33-sirasa+tv+online",
+    "streamUrl": "https://cyber-tv.cyberyakku.com/player.php?id=AO&params=&expires=AM2kjMwgDM3cTM",
+    "status": "LIVE NOW"
+  },
+  {
+    "id": 1770803339274,
+    "name": "SIRASA TV",
+    "category": "Local (Sri Lankan)",
+    "image": "https://larizasqueff.com.br/?i=8523521041130",
+    "streamUrl": "https://cyber-tv.cyberyakku.com/player.php?id=AO&params=&expires=AMwEzMwgDM3cTM",
+    "status": "LIVE NOW"
+  }
+]

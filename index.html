@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta content="width=device-width, initial-scale=1.0" name="viewport" />
+    <title>Vision Stream - IPTV Dashboard</title>
+    <!-- Tailwind CSS v3 -->
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <!-- Google Fonts for premium feel -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&amp;display=swap"
+        rel="stylesheet" />
+    <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+    <style data-purpose="custom-glassmorphism">
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #0a0a0c;
+            color: #e2e8f0;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* Glass Background Orbs */
+        .glass-bg {
+            position: fixed;
+            width: 100vw;
+            height: 100vh;
+            top: 0;
+            left: 0;
+            z-index: -1;
+            overflow: hidden;
+            background: linear-gradient(135deg, #121212 0%, #1a1a2e 100%);
+        }
+
+        .orb {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(80px);
+            opacity: 0.15;
+            animation: move 20s infinite alternate;
+        }
+
+        .orb-1 {
+            width: 500px;
+            height: 500px;
+            background: #ff0000;
+            top: -100px;
+            right: -100px;
+        }
+
+        .orb-2 {
+            width: 400px;
+            height: 400px;
+            background: #4f46e5;
+            bottom: -50px;
+            left: -50px;
+            animation-delay: -5s;
+        }
+
+        .orb-3 {
+            width: 300px;
+            height: 300px;
+            background: #9333ea;
+            top: 40%;
+            left: 30%;
+            animation-delay: -10s;
+        }
+
+        @keyframes move {
+            from {
+                transform: translate(0, 0);
+            }
+
+            to {
+                transform: translate(100px, 100px);
+            }
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(15px) saturate(180%);
+            -webkit-backdrop-filter: blur(15px) saturate(180%);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+        }
+
+        .glass-sidebar {
+            background: rgba(0, 0, 0, 0.2);
+            backdrop-filter: blur(25px) saturate(200%);
+            -webkit-backdrop-filter: blur(25px) saturate(200%);
+            border-right: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .hero-gradient {
+            background: linear-gradient(to right, rgba(0, 0, 0, 0.8) 0%, rgba(0, 0, 0, 0) 100%);
+        }
+
+        .scrollbar-hide::-webkit-scrollbar {
+            display: none;
+        }
+
+        .channel-card:hover .play-overlay {
+            opacity: 1;
+        }
+
+        /* Player Overlay Styles */
+        #player-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: #000;
+            z-index: 1000;
+            flex-direction: column;
+        }
+
+        #player-overlay.active {
+            display: flex;
+        }
+
+        .player-controls {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            padding: 2rem;
+            background: linear-gradient(to top, rgba(0, 0, 0, 0.9) 0%, transparent 100%);
+            display: flex;
+            align-items: center;
+            gap: 2rem;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        #player-overlay:hover .player-controls {
+            opacity: 1;
+        }
+
+        .back-btn {
+            position: absolute;
+            top: 2rem;
+            left: 2rem;
+            z-index: 1001;
+            padding: 0.75rem 1.5rem;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 1rem;
+            color: white;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            transition: all 0.3s;
+        }
+
+        .back-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: translateX(-5px);
+        }
+    </style>
+</head>
+
+<body class="min-h-screen">
+    <div class="glass-bg">
+        <div class="orb orb-1"></div>
+        <div class="orb orb-2"></div>
+        <div class="orb orb-3"></div>
+    </div>
+
+    <!-- Video Player Overlay -->
+    <div id="player-overlay">
+        <button class="back-btn" onclick="closePlayer()">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path d="M10 19l-7-7m0 0l7-7m-7 7h18" stroke-linecap="round" stroke-linejoin="round" stroke-width="2">
+                </path>
+            </svg>
+            Back to Dashboard
+        </button>
+        <video id="video-player" class="w-full h-full object-contain" crossorigin></video>
+        <iframe id="web-player" class="w-full h-full border-none hidden"
+            allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>
+
+        <div class="player-controls">
+            <button onclick="togglePlay()" class="text-white hover:text-red-500 transition-colors">
+                <svg id="play-icon" class="w-8 h-8" fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M8 5v14l11-7z"></path>
+                </svg>
+            </button>
+
+            <div class="flex items-center gap-3 w-48">
+                <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path
+                        d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"
+                        stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+                </svg>
+                <input type="range" id="volume-slider" min="0" max="1" step="0.1" value="1"
+                    class="w-full h-1.5 bg-white/20 rounded-lg appearance-none cursor-pointer accent-red-600">
+            </div>
+
+            <div class="flex-1"></div>
+
+            <button onclick="toggleFullscreen()" class="text-white hover:text-red-500 transition-colors">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"
+                        stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+                </svg>
+            </button>
+        </div>
+    </div>
+
+    <!-- BEGIN: Main Layout Container -->
+    <div class="flex min-h-screen">
+        <!-- BEGIN: Left Sidebar -->
+        <aside class="w-64 glass-sidebar fixed inset-y-0 left-0 z-50 flex flex-col p-6 space-y-8"
+            data-purpose="navigation-sidebar">
+            <div class="flex items-center space-x-3 px-2">
+                <div
+                    class="w-10 h-10 bg-red-600 rounded-lg flex items-center justify-center shadow-lg shadow-red-600/20">
+                    <svg class="w-6 h-6 text-white" fill="currentColor" viewbox="0 0 24 24">
+                        <path
+                            d="M21 6.5C21 5.67 20.33 5 19.5 5H4.5C3.67 5 3 5.67 3 6.5V17.5C3 18.33 3.67 19 4.5 19H19.5C20.33 19 21 18.33 21 17.5V6.5ZM10 15V9L15 12L10 15Z">
+                        </path>
+                    </svg>
+                </div>
+                <span class="text-xl font-bold tracking-tight">Vision<span class="text-red-600">Stream</span></span>
+            </div>
+            <nav class="flex-1 space-y-1">
+                <p class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-4 px-2">Menu</p>
+                <a class="flex items-center space-x-3 px-3 py-2 bg-white/10 rounded-xl text-white" href="index.html">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewbox="0 0 24 24">
+                        <path
+                            d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"
+                            stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+                    </svg>
+                    <span class="font-medium">Browse</span>
+                </a>
+                <a class="flex items-center space-x-3 px-3 py-2 text-gray-400 hover:text-white hover:bg-white/5 rounded-xl transition-all"
+                    href="#">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewbox="0 0 24 24">
+                        <path
+                            d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"
+                            stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+                    </svg>
+                    <span class="font-medium">Favorites</span>
+                </a>
+                <a class="flex items-center space-x-3 px-3 py-2 text-gray-400 hover:text-white hover:bg-white/5 rounded-xl transition-all"
+                    href="admin.html">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewbox="0 0 24 24">
+                        <path
+                            d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"
+                            stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+                        <path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" stroke-linecap="round" stroke-linejoin="round"
+                            stroke-width="2"></path>
+                    </svg>
+                    <span class="font-medium text-red-400">Admin Panel</span>
+                </a>
+            </nav>
+        </aside>
+        <!-- END: Left Sidebar -->
+        <!-- BEGIN: Main Content -->
+        <main class="flex-1 ml-64 p-8 relative">
+            <!-- BEGIN: Header -->
+            <header class="flex items-center justify-between mb-8" data-purpose="top-navigation">
+                <div class="relative w-1/2 max-w-md">
+                    <input
+                        class="w-full bg-white/5 border-none rounded-2xl py-3 pl-12 pr-4 text-sm focus:ring-2 focus:ring-red-600 transition-all outline-none"
+                        placeholder="Search channels, movies, sports..." type="text" />
+                    <svg class="w-5 h-5 absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400" fill="none"
+                        stroke="currentColor" viewbox="0 0 24 24">
+                        <path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" stroke-linecap="round"
+                            stroke-linejoin="round" stroke-width="2"></path>
+                    </svg>
+                </div>
+                <div class="flex items-center space-x-6">
+                    <a href="profile.html" class="flex items-center space-x-3 cursor-pointer group">
+                        <div class="text-right">
+                            <p id="user-name" class="text-sm font-semibold">Loading...</p>
+                            <p id="user-handle" class="text-[10px] text-gray-400">@...</p>
+                        </div>
+                        <img id="user-image" alt="Profile"
+                            class="w-10 h-10 rounded-full border border-white/20 group-hover:border-red-600 transition-colors"
+                            src="https://via.placeholder.com/40" />
+                    </a>
+                </div>
+            </header>
+            <!-- END: Header -->
+
+            <!-- BEGIN: Categories Container -->
+            <div id="channels-container">
+                <!-- Dynamic categories will be loaded here -->
+            </div>
+        </main>
+    </div>
+
+    <script>
+        async function fetchInitialData() {
+            try {
+                // Fetch Channels
+                const channelsResponse = await fetch('/api/channels');
+                const channels = await channelsResponse.json();
+                renderChannels(channels);
+
+                // Fetch User Profile
+                const userResponse = await fetch('/api/user');
+                const user = await userResponse.json();
+                document.getElementById('user-name').innerText = user.name;
+                document.getElementById('user-handle').innerText = `@${user.handle}`;
+                document.getElementById('user-image').src = user.image;
+            } catch (error) {
+                console.error('Error fetching data:', error);
+            }
+        }
+
+        function renderChannels(channels) {
+            const container = document.getElementById('channels-container');
+            container.innerHTML = '';
+
+            const categories = [...new Set(channels.map(c => c.category))];
+
+            categories.forEach(category => {
+                const section = document.createElement('section');
+                section.className = 'mb-12';
+
+                const categoryChannels = channels.filter(c => c.category === category);
+
+                section.innerHTML = `
+                    <div class="flex items-center justify-between mb-6">
+                        <h2 class="text-2xl font-bold flex items-center space-x-3">
+                            <span>${category}</span>
+                            <span class="bg-white/10 text-xs px-3 py-1 rounded-full font-medium">${categoryChannels.length} Channels</span>
+                        </h2>
+                    </div>
+                    <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-6">
+                        ${categoryChannels.map(channel => `
+                            <div class="space-y-3 channel-card group cursor-pointer" onclick="playStream('${channel.streamUrl || ''}')">
+                                <div class="relative aspect-video glass-card rounded-2xl overflow-hidden border border-white/5 group-hover:border-red-600/50 transition-all duration-300">
+                                    <img alt="${channel.name}" class="w-full h-full object-contain p-4 group-hover:scale-110 transition-transform duration-500" src="${channel.image}">
+                                    <div class="play-overlay absolute inset-0 bg-black/60 opacity-0 flex items-center justify-center transition-opacity duration-300">
+                                        <div class="w-12 h-12 bg-red-600 rounded-full flex items-center justify-center text-white shadow-xl">
+                                            <svg class="w-7 h-7 ml-1" fill="currentColor" viewbox="0 0 24 24"><path d="M8 5v14l11-7z"></path></svg>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div>
+                                    <p class="text-sm font-bold truncate">${channel.name}</p>
+                                    <p class="text-[11px] text-gray-400 group-hover:text-red-500 transition-colors">${channel.status || ''}</p>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+                container.appendChild(section);
+            });
+        }
+
+        const videoPlayer = document.getElementById('video-player');
+        const webPlayer = document.getElementById('web-player');
+        const playerOverlay = document.getElementById('player-overlay');
+        const volumeSlider = document.getElementById('volume-slider');
+        const playIcon = document.getElementById('play-icon');
+        let hls = null;
+
+        function playStream(url) {
+            if (!url) {
+                alert('No stream link available for this channel.');
+                return;
+            }
+
+            playerOverlay.classList.add('active');
+
+            // Detect if it's a direct stream or a web player link
+            const isDirectStream = url.toLowerCase().includes('.m3u8') || url.toLowerCase().includes('.mp4');
+
+            if (isDirectStream) {
+                videoPlayer.classList.remove('hidden');
+                webPlayer.classList.add('hidden');
+                webPlayer.src = '';
+
+                if (Hls.isSupported() && url.toLowerCase().includes('.m3u8')) {
+                    if (hls) hls.destroy();
+                    hls = new Hls();
+                    hls.loadSource(url);
+                    hls.attachMedia(videoPlayer);
+                    hls.on(Hls.Events.MANIFEST_PARSED, function () {
+                        videoPlayer.play();
+                    });
+                } else {
+                    videoPlayer.src = url;
+                    videoPlayer.play();
+                }
+            } else {
+                // It's a web player link (like the .php one provided)
+                videoPlayer.classList.add('hidden');
+                videoPlayer.pause();
+                videoPlayer.src = '';
+                if (hls) hls.destroy();
+
+                webPlayer.classList.remove('hidden');
+                webPlayer.src = url;
+            }
+
+            updatePlayIcon();
+        }
+
+        function closePlayer() {
+            playerOverlay.classList.remove('active');
+            videoPlayer.pause();
+            videoPlayer.src = '';
+            webPlayer.src = '';
+            if (hls) {
+                hls.destroy();
+                hls = null;
+            }
+        }
+
+        function togglePlay() {
+            if (videoPlayer.paused) {
+                videoPlayer.play();
+            } else {
+                videoPlayer.pause();
+            }
+            updatePlayIcon();
+        }
+
+        function updatePlayIcon() {
+            if (videoPlayer.paused) {
+                playIcon.innerHTML = '<path d="M8 5v14l11-7z"></path>';
+            } else {
+                playIcon.innerHTML = '<path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"></path>';
+            }
+        }
+
+        function toggleFullscreen() {
+            if (videoPlayer.requestFullscreen) {
+                videoPlayer.requestFullscreen();
+            }
+        }
+
+        volumeSlider.addEventListener('input', (e) => {
+            videoPlayer.volume = e.target.value;
+        });
+
+        videoPlayer.addEventListener('play', updatePlayIcon);
+        videoPlayer.addEventListener('pause', updatePlayIcon);
+
+        fetchInitialData();
+    </script>
+</body>
+
+</html>
